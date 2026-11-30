@@ -244,7 +244,7 @@ function MessagesContent() {
           )}
         </aside>
 
-        <section className={`${panelClass} flex min-h-[65vh] min-w-0 flex-col`}>
+        <section className={`${panelClass} flex min-h-[65vh] max-h-[80vh] min-w-0 flex-col`}>
           {selectedId && selectedMember ? (
             <>
               <header className="flex items-center gap-3 border-b border-[#393044] p-4">
@@ -264,7 +264,7 @@ function MessagesContent() {
                   View profile
                 </Link>
               </header>
-              <div className="flex-1 space-y-3 overflow-y-auto p-4">
+              <div className="flex-1 space-y-3  overflow-y-auto p-4">
                 {messageQuery.isLoading ? (
                   <p className="text-sm text-[#A1A1AA]">Loading messages...</p>
                 ) : messageQuery.isError ? (
