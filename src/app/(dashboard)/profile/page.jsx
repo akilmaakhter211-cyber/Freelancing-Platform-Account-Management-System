@@ -220,7 +220,9 @@ export default function ProfilePage() {
           {role === "freelancer" ? "Freelancer" : "Client"}
         </div>
       </div>
-
+<p className="text-sm text-yellow-400">
+  Form Changed: {String(isDirty)}
+</p>
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <section className="rounded-2xl border border-[#393044] bg-[#171421] p-5 sm:p-7">
           <h2 className="text-lg font-semibold">Profile information</h2>
