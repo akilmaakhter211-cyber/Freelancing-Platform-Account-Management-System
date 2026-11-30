@@ -1,240 +1,426 @@
-
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, Apple, Check } from "lucide-react";
-import Image from "next/image";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  BriefcaseBusiness,
+  Check,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  LayoutDashboard,
+  LockKeyhole,
+  Mail,
+  Sparkles,
+  UsersRound,
+} from "lucide-react";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+import { registerSchema } from "@/schemas/auth.schema";
+import { authService } from "@/services/auth.service";
+
+const benefits = [
+  "Find great projects and talented people",
+  "Keep work, messages, and payments in one place",
+  "Switch between client and freelancer modes anytime",
+];
 
 export default function RegisterPage() {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
-
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    password: "",
-    terms: false,
+  const [submitError, setSubmitError] = useState("");
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(registerSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      password: "",
+      role: "freelancer",
+      terms: false,
+    },
   });
+  const selectedRole = useWatch({ control, name: "role" });
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+  const onSubmit = async (data) => {
+    setSubmitError("");
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (
-      !formData.firstName ||
-      !formData.lastName ||
-      !formData.email ||
-      !formData.password
-    ) {
-      alert("Please fill in all fields.");
-      return;
+    try {
+      const response = await authService.register(data);
+      toast.success(response.message || "Account created. You can now sign in.");
+      router.replace("/login");
+    } catch (error) {
+      setSubmitError(
+        error.response?.data?.message ||
+          "Unable to create your account. Please try again."
+      );
     }
-
-    if (formData.password.length < 8) {
-      alert("Password must be at least 8 characters.");
-      return;
-    }
-
-    if (!formData.terms) {
-      alert("Please accept the terms and conditions.");
-      return;
-    }
-
-    alert("Registration form validated successfully!");
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#09090f] px-4 py-8">
-      <Image
-        src="/images/Neon Freelance Growth Journey.gif"
-        alt="Background"
-        width={1920}
-        height={1080}
-        className="absolute inset-0 h-full w-full object-cover "
-        >    
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#09090f] px-4 py-8 text-white sm:px-6 lg:py-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -left-40 -top-32 h-[420px] w-[420px] rounded-full bg-violet-700/20 blur-[130px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-48 -right-36 h-[480px] w-[480px] rounded-full bg-blue-600/10 blur-[140px]"
+      />
 
-      </Image>
-      {/* Background Decorations */}
-      <div className="absolute left-[19%] top-[10%] h-3 w-3 rounded-full bg-violet-500/30" />
-      <div className="absolute right-[6%] top-[37%] h-3 w-3 rounded-full bg-violet-600/60" />
-      <div className="absolute bottom-[9%] right-[32%] h-3 w-3 rounded-full bg-violet-500/30" />
-
-      <div className="absolute -bottom-[350px] -left-[285px] h-[570px] w-[570px] rounded-full border border-violet-500/10" />
-
-      {/* Main Card */}
-      <div className="relative z-10 grid w-full max-w-[800px] grid-cols-1 gap-0 rounded-[22px] border border-violet-500/20 bg-[rgb(23_20_33/0.6)]   p-1 shadow-2xl shadow-violet-950/20 sm:grid-cols-3">
-
-        {/* Left Image Section */}
-        <div
-          className="relative col-span-1 min-h-[190px] overflow-hidden rounded-t-[17px] bg-cover bg-center sm:min-h-[368px] sm:rounded-l-[17px] sm:rounded-tr-none"
-          style={{
-            backgroundImage: "url('/images/register-landscape.png')",
-          }}
+      <div className="relative z-10 w-full max-w-6xl">
+        <Link
+          href="/"
+          className="mb-6 flex items-center justify-center gap-2.5 lg:hidden"
         >
-          {/* Image Indicators */}
-          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
-            <span className="h-[2px] w-[15px] rounded-full bg-white/30" />
-            <span className="h-[2px] w-[15px] rounded-full bg-white/30" />
-            <span className="h-[2px] w-7 rounded-full bg-white" />
-          </div>
-        </div>
+          <span className="rounded-xl bg-violet-600 p-2 text-white">
+            <LayoutDashboard size={21} aria-hidden="true" />
+          </span>
+          <span className="text-xl font-bold tracking-tight">
+            Freelance<span className="text-violet-400">Hub</span>
+          </span>
+        </Link>
 
-        {/* Right Form Section */}
-        <div className="col-span-1 flex items-center justify-center px-6 py-8 text-white sm:col-span-2 sm:px-[31px] sm:py-6">
+        <div className="grid overflow-hidden rounded-[28px] border border-white/10 bg-[#12111a] shadow-2xl shadow-black/40 lg:grid-cols-[0.88fr_1.12fr]">
+          <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-violet-950/90 via-[#171426] to-[#111323] p-10 lg:flex xl:p-12">
+            <div
+              aria-hidden="true"
+              className="absolute -bottom-24 -left-20 h-80 w-80 rounded-full border border-violet-300/10"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute right-8 top-20 h-36 w-36 rounded-full bg-violet-400/10 blur-3xl"
+            />
 
-          <div className="w-full">
-
-            {/* Heading */}
-            <h1 className="mb-2 text-[20px] font-bold text-white sm:text-[26px]">
-              Create an account
-            </h1>
-
-            <p className="mb-6 text-[11px] text-gray-400 sm:mb-[22px] sm:text-[16px]">
-              Already have an account?{" "}
-              <Link
-                href="/login"
-                className="text-violet-400 underline transition hover:text-violet-300"
-              >
-                Log in
+            <div className="relative">
+              <Link href="/" className="inline-flex items-center gap-2.5">
+                <span className="rounded-xl bg-violet-600 p-2 text-white">
+                  <LayoutDashboard size={22} aria-hidden="true" />
+                </span>
+                <span className="text-xl font-bold tracking-tight">
+                  Freelance<span className="text-violet-300">Hub</span>
+                </span>
               </Link>
-            </p>
 
-            {/* Registration Form */}
-            <form onSubmit={handleSubmit}>
+              <div className="mt-20">
+                <span className="inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-300/10 px-3 py-1.5 text-xs font-medium text-violet-200">
+                  <Sparkles size={14} aria-hidden="true" />
+                  Your next chapter starts here
+                </span>
+                <h1 className="mt-6 max-w-md text-4xl font-bold leading-tight tracking-tight xl:text-[46px]">
+                  Make great work happen.
+                </h1>
+                <p className="mt-4 max-w-md text-[15px] leading-7 text-gray-300/80">
+                  Build your freelance business or find the right people to
+                  bring your next big idea to life.
+                </p>
+              </div>
+            </div>
 
-              {/* First Name & Last Name */}
-              <div className="mb-2 grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  name="firstName"
-                  placeholder="First Name"
-                  value={formData.firstName}
-                  onChange={handleChange}
-                  className="h-9 min-w-0 rounded border border-[#393044] bg-[#211d2c] px-2 py-2 text-[12px] text-white outline-none placeholder:text-gray-500 focus:border-violet-500 sm:h-[40px] sm:text-[14px]"
-                />
+            <div className="relative mt-14 space-y-4">
+              {benefits.map((benefit) => (
+                <div key={benefit} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300">
+                    <Check size={13} aria-hidden="true" />
+                  </span>
+                  <p className="text-sm leading-6 text-gray-300">{benefit}</p>
+                </div>
+              ))}
+            </div>
+          </aside>
 
-                <input
-                  type="text"
-                  name="lastName"
-                  placeholder="Last Name"
-                  value={formData.lastName}
-                  onChange={handleChange}
-                  className="h-9 min-w-0 rounded border border-[#393044] bg-[#211d2c] px-2 py-2 text-[12px] text-white outline-none placeholder:text-gray-500 focus:border-violet-500 sm:h-[40px] sm:text-[14px]"
-                />
+          <section className="px-5 py-8 sm:px-9 sm:py-10 lg:px-11 xl:px-14 xl:py-12">
+            <div className="mx-auto max-w-xl">
+              <div className="mb-7">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-violet-300">
+                  Get started for free
+                </p>
+                <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-[34px]">
+                  Create your account
+                </h2>
+                <p className="mt-2 text-sm text-gray-400">
+                  Join FreelanceHub and make your next move.
+                </p>
               </div>
 
-              {/* Email */}
-              <input
-                type="email"
-                name="email"
-                placeholder="Email"
-                value={formData.email}
-                onChange={handleChange}
-                className="mb-2 h-9 w-full rounded border border-[#393044] bg-[#211d2c] px-2 py-2 text-[12px] text-white outline-none placeholder:text-gray-500 focus:border-violet-500 sm:h-[40px] sm:text-[14px]"
-              />
+              <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
+                <fieldset>
+                  <legend className="mb-2.5 text-sm font-medium text-gray-200">
+                    I want to join as a...
+                  </legend>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition ${
+                        selectedRole === "freelancer"
+                          ? "border-violet-400 bg-violet-500/10 ring-1 ring-violet-400/30"
+                          : "border-white/10 bg-white/[0.025] hover:border-white/20"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        value="freelancer"
+                        {...register("role")}
+                        className="sr-only"
+                      />
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-500/15 text-violet-300">
+                        <BriefcaseBusiness size={19} aria-hidden="true" />
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold text-white">
+                          Freelancer
+                        </span>
+                        <span className="mt-0.5 block text-xs text-gray-400">
+                          Find work
+                        </span>
+                      </span>
+                    </label>
 
-              {/* Password */}
-              <div className="relative mb-2">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  placeholder="Enter your password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="h-9 w-full rounded border border-[#393044] bg-[#211d2c] px-2 pr-9 text-[12px] text-white outline-none placeholder:text-gray-500 focus:border-violet-500 sm:h-[40px] sm:text-[14px]"
-                />
+                    <label
+                      className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3.5 transition ${
+                        selectedRole === "client"
+                          ? "border-violet-400 bg-violet-500/10 ring-1 ring-violet-400/30"
+                          : "border-white/10 bg-white/[0.025] hover:border-white/20"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        value="client"
+                        {...register("role")}
+                        className="sr-only"
+                      />
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-400/10 text-blue-300">
+                        <UsersRound size={19} aria-hidden="true" />
+                      </span>
+                      <span>
+                        <span className="block text-sm font-semibold text-white">
+                          Client
+                        </span>
+                        <span className="mt-0.5 block text-xs text-gray-400">
+                          Hire talent
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                  {errors.role && (
+                    <p className="mt-2 text-sm text-red-400" role="alert">
+                      {errors.role.message}
+                    </p>
+                  )}
+                </fieldset>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="firstName"
+                      className="mb-2 block text-sm font-medium text-gray-300"
+                    >
+                      First name
+                    </label>
+                    <input
+                      id="firstName"
+                      type="text"
+                      autoComplete="given-name"
+                      placeholder="Jane"
+                      aria-invalid={Boolean(errors.firstName)}
+                      aria-describedby={
+                        errors.firstName ? "firstName-error" : undefined
+                      }
+                      {...register("firstName")}
+                      className="w-full rounded-xl border border-gray-700 bg-[#09090f] px-4 py-3 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-violet-500"
+                    />
+                    {errors.firstName && (
+                      <p
+                        id="firstName-error"
+                        className="mt-1.5 text-xs text-red-400"
+                        role="alert"
+                      >
+                        {errors.firstName.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="lastName"
+                      className="mb-2 block text-sm font-medium text-gray-300"
+                    >
+                      Last name
+                    </label>
+                    <input
+                      id="lastName"
+                      type="text"
+                      autoComplete="family-name"
+                      placeholder="Smith"
+                      aria-invalid={Boolean(errors.lastName)}
+                      aria-describedby={
+                        errors.lastName ? "lastName-error" : undefined
+                      }
+                      {...register("lastName")}
+                      className="w-full rounded-xl border border-gray-700 bg-[#09090f] px-4 py-3 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-violet-500"
+                    />
+                    {errors.lastName && (
+                      <p
+                        id="lastName-error"
+                        className="mt-1.5 text-xs text-red-400"
+                        role="alert"
+                      >
+                        {errors.lastName.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="email"
+                    className="mb-2 block text-sm font-medium text-gray-300"
+                  >
+                    Email address
+                  </label>
+                  <div className="relative">
+                    <Mail
+                      size={17}
+                      aria-hidden="true"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+                    />
+                    <input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      aria-invalid={Boolean(errors.email)}
+                      aria-describedby={errors.email ? "email-error" : undefined}
+                      {...register("email")}
+                      className="w-full rounded-xl border border-gray-700 bg-[#09090f] py-3 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-violet-500"
+                    />
+                  </div>
+                  {errors.email && (
+                    <p
+                      id="email-error"
+                      className="mt-1.5 text-xs text-red-400"
+                      role="alert"
+                    >
+                      {errors.email.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="password"
+                    className="mb-2 block text-sm font-medium text-gray-300"
+                  >
+                    Password
+                  </label>
+                  <div className="relative">
+                    <LockKeyhole
+                      size={17}
+                      aria-hidden="true"
+                      className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+                    />
+                    <input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      placeholder="At least 8 characters"
+                      aria-invalid={Boolean(errors.password)}
+                      aria-describedby={
+                        errors.password ? "password-error" : undefined
+                      }
+                      {...register("password")}
+                      className="w-full rounded-xl border border-gray-700 bg-[#09090f] py-3 pl-11 pr-12 text-sm text-white outline-none transition placeholder:text-gray-600 focus:border-violet-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((visible) => !visible)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-500 transition hover:text-violet-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                    >
+                      {showPassword ? (
+                        <EyeOff size={17} aria-hidden="true" />
+                      ) : (
+                        <Eye size={17} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  {errors.password && (
+                    <p
+                      id="password-error"
+                      className="mt-1.5 text-xs text-red-400"
+                      role="alert"
+                    >
+                      {errors.password.message}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="flex cursor-pointer items-start gap-3 text-sm text-gray-400">
+                    <input
+                      type="checkbox"
+                      {...register("terms")}
+                      className="mt-0.5 h-4 w-4 rounded border-gray-600 bg-[#09090f] accent-violet-500"
+                    />
+                    <span>
+                      I agree to the Terms &amp; Conditions.
+                    </span>
+                  </label>
+                  {errors.terms && (
+                    <p className="mt-1.5 text-xs text-red-400" role="alert">
+                      {errors.terms.message}
+                    </p>
+                  )}
+                </div>
+
+                {submitError && (
+                  <p
+                    className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+                    role="alert"
+                  >
+                    {submitError}
+                  </p>
+                )}
 
                 <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-violet-400"
-                  aria-label="Toggle password visibility"
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 py-3.5 text-sm font-semibold text-white shadow-lg shadow-violet-950/30 transition hover:bg-violet-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {showPassword ? (
-                    <EyeOff size={15} />
-                  ) : (
-                    <Eye size={15} />
-                  )}
+                  {isSubmitting ? "Creating your account..." : "Create account"}
+                  <ArrowRight size={17} aria-hidden="true" />
                 </button>
+              </form>
+
+              <div className="mt-6 flex items-center justify-center gap-2 text-xs text-gray-500">
+                <CheckCircle2
+                  size={15}
+                  className="text-emerald-400"
+                  aria-hidden="true"
+                />
+                Your information is protected and never shared.
               </div>
 
-              {/* Terms & Conditions */}
-              <label className="mb-5 flex cursor-pointer items-center gap-2 text-[12px] text-gray-300 sm:mb-[21px] sm:text-[14px]">
-                <input
-                  type="checkbox"
-                  name="terms"
-                  checked={formData.terms}
-                  onChange={handleChange}
-                  className="peer sr-only"
-                />
-
-                <span className="flex h-[12px] w-[12px] items-center justify-center rounded-[2px] border border-gray-500 text-transparent peer-checked:border-violet-500 peer-checked:bg-violet-600 peer-checked:text-white">
-                  <Check size={9} />
-                </span>
-
-                <span>
-                  I agree to the{" "}
-                  <Link
-                    href="/terms"
-                    className="text-violet-400 underline hover:text-violet-300"
-                  >
-                    terms & conditions
-                  </Link>
-                </span>
-              </label>
-
-              {/* Create Account Button */}
-              <button
-                type="submit"
-                className="h-9 w-full cursor-pointer rounded bg-violet-600 text-[11px] font-medium text-white transition hover:bg-violet-500 sm:h-[40px] sm:text-[16px]"
-              >
-                Create account
-              </button>
-            </form>
-
-            {/* Divider */}
-            <div className="my-4 flex items-center gap-2 sm:my-[17px]">
-              <span className="h-px flex-1 bg-[#393044]" />
-              <p className="whitespace-nowrap text-[12px] text-gray-400 sm:text-[16px]">
-                Or register with
+              <p className="mt-7 border-t border-white/10 pt-6 text-center text-sm text-gray-400">
+                Already have an account?{" "}
+                <Link
+                  href="/login"
+                  className="font-semibold text-violet-300 transition hover:text-violet-200"
+                >
+                  Sign in
+                </Link>
               </p>
-              <span className="h-px flex-1 bg-[#393044]" />
             </div>
-
-            {/* Social Buttons */}
-            <div className="grid grid-cols-2 gap-2">
-
-              <button
-                type="button"
-                onClick={() => alert("Google sign-in will be added later.")}
-                className="flex h-9 cursor-pointer items-center justify-center gap-2 rounded border border-[#393044] text-[12px] text-gray-200 transition hover:border-violet-500 hover:bg-violet-500/10 sm:h-[40px] sm:text-[16px]"
-              >
-                <span className="text-[20px] font-bold text-[#4285f4]">
-                  G
-                </span>
-                Google
-              </button>
-
-              <button
-                type="button"
-                onClick={() => alert("Apple sign-in will be added later.")}
-                className="flex h-9 cursor-pointer items-center justify-center gap-2 rounded border border-[#393044] text-[12px] text-gray-200 transition hover:border-violet-500 hover:bg-violet-500/10 sm:h-[40px] sm:text-[16px]"
-              >
-                <Apple size={18} fill="currentColor" />
-                Apple
-              </button>
-
-            </div>
-          </div>
+          </section>
         </div>
       </div>
     </main>
