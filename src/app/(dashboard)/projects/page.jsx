@@ -2,12 +2,11 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useProjects } from "@/hooks/queries/project-queries";
-import CreateProjectModal from "@/components/projects/create-project-modal";
 
 import {
   Search,
-  Plus,
   FolderKanban,
   CalendarDays,
   DollarSign,
@@ -16,7 +15,6 @@ import {
 export default function ProjectsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
-  const [showCreateModal, setShowCreateModal] = useState(false);
 
   const {
     data: projects = [],
@@ -57,13 +55,20 @@ export default function ProjectsPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-3 text-sm font-medium text-white hover:bg-violet-700"
-        >
-          <Plus size={18} />
-          Add New Project
-        </button>
+        <div className="flex flex-wrap gap-4 text-sm font-medium">
+          <Link
+            href="/milestones"
+            className="text-violet-300 hover:text-violet-200"
+          >
+            Manage milestones
+          </Link>
+          <Link
+            href="/services"
+            className="text-violet-300 hover:text-violet-200"
+          >
+            Browse services
+          </Link>
+        </div>
       </div>
 
       {/* Search and Filter */}
@@ -162,11 +167,12 @@ export default function ProjectsPage() {
 
                 <span className="flex items-center gap-2 text-gray-400">
                   <CalendarDays size={16} />
-                  {project.deadline}
+                  {project.deadline || "No deadline set"}
                 </span>
               </div>
 
-              <div className="mt-5">
+              {project.progress !== null && project.progress !== undefined ? (
+                <div className="mt-5">
                 <div className="mb-2 flex justify-between text-xs">
                   <span className="text-gray-400">
                     Project Progress
@@ -185,17 +191,15 @@ export default function ProjectsPage() {
                     }}
                   />
                 </div>
-              </div>
+                </div>
+              ) : (
+                <p className="mt-5 text-xs text-gray-500">
+                  Progress tracking is not available for this project.
+                </p>
+              )}
             </div>
           ))}
         </div>
-      )}
-
-      {/* Create Project Modal */}
-      {showCreateModal && (
-        <CreateProjectModal
-          onClose={() => setShowCreateModal(false)}
-        />
       )}
 
     </div>

@@ -1,108 +1,191 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
-  FolderKanban,
-  Users,
-  Wallet,
-  UserRound,
-  BookOpen,
-  Settings,
-  LogOut,
   BriefcaseBusiness,
   ChevronLeft,
+  ChevronRight,
+  LayoutDashboard,
+  LogOut,
+  Settings,
 } from "lucide-react";
+import { navigationGroups, searchableNavigation } from "@/data/navigation";
+import { useNotificationSummary } from "@/hooks/queries/notification-queries";
+import { useMyProfile } from "@/hooks/queries/profile-queries";
+import { useLogout } from "@/hooks/mutations/auth-mutations";
 
-const menuGroups = [
-  {
-    title: "WORKSPACE",
-    items: [
-      { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-      { name: "Projects", href: "/projects", icon: FolderKanban },
-      { name: "Clients", href: "/clients", icon: Users },
-      { name: "Earnings", href: "/earnings", icon: Wallet },
-    ],
-  },
-  {
-    title: "PERSONAL",
-    items: [
-      { name: "My Profile", href: "/profile", icon: UserRound },
-      { name: "Learning Guide", href: "/guides", icon: BookOpen },
-    ],
-  },
-];
-
-export default function Sidebar() {
+export default function Sidebar({
+  isMobileOpen,
+  isCollapsed,
+  onToggleCollapse,
+  onNavigate,
+}) {
   const pathname = usePathname();
+  const { data: profileResponse } = useMyProfile();
+  const logout = useLogout();
+  const user = profileResponse?.data?.user;
+  const profile = profileResponse?.data?.profile;
+  const notificationSummaryQuery = useNotificationSummary(Boolean(user?.id));
+  const unreadCount = notificationSummaryQuery.data?.unreadCount || 0;
+  const communityProfileHref = user?.id
+    ? `/community?author=${encodeURIComponent(user.id)}`
+    : "/community";
+  const displayName =
+    profile?.fullName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    "FreelanceHub user";
+  const roleLabel = user?.role
+    ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
+    : "Member";
+  const initials = displayName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const adminItem = searchableNavigation.find(
+    (item) => item.adminOnly && item.name === "Admin Dashboard"
+  );
+  const menuGroups =
+    user?.role === "admin" && adminItem
+      ? [
+          ...navigationGroups,
+          { title: "ADMIN", items: [adminItem] },
+        ]
+      : navigationGroups;
 
   return (
-    <aside className="fixed left-0 top-0 z-40 flex h-screen w-[260px] flex-col border-r border-slate-200 bg-white">
-      {/* Logo */}
-      <div className="flex h-[76px] items-center justify-between border-b border-slate-100 px-6">
-        <Link href="/dashboard" className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-200">
+    <aside
+      className={`fixed left-0 top-0 z-40 flex h-screen w-[260px] flex-col border-r border-[#393044] bg-[#171421] transition-[transform,width] duration-200 lg:translate-x-0 ${
+        isMobileOpen ? "translate-x-0" : "-translate-x-full"
+      } ${isCollapsed ? "lg:w-[88px]" : "lg:w-[260px]"}`}
+      aria-label="Main navigation"
+    >
+      <div
+        className={`flex h-[76px] items-center border-b border-[#393044] px-6 ${
+          isCollapsed ? "lg:justify-center lg:px-3" : "justify-between"
+        }`}
+      >
+        <Link
+          href="/dashboard"
+          onClick={onNavigate}
+          className="flex items-center gap-3"
+          title="FreelanceHub dashboard"
+        >
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-white shadow-lg shadow-violet-950/30">
             <BriefcaseBusiness size={21} />
           </div>
-
-          <div>
-            <h1 className="text-lg font-bold tracking-tight text-slate-900">
-              Freelance<span className="text-indigo-600">Hub</span>
+          <div className={isCollapsed ? "lg:hidden" : ""}>
+            <h1 className="text-lg font-bold tracking-tight text-white">
+              Freelance<span className="text-violet-300">Hub</span>
             </h1>
-            <p className="text-[10px] font-medium tracking-wider text-slate-400">
-              WORKSPACE PLATFORM
+            <p className="text-[10px] font-medium tracking-wider text-gray-500">
+              FREELANCE WORKSPACE
             </p>
           </div>
         </Link>
-
         <button
           type="button"
-          aria-label="Collapse sidebar"
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+          onClick={onToggleCollapse}
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!isCollapsed}
+          className="hidden rounded-lg p-2 text-gray-500 transition hover:bg-white/5 hover:text-white lg:block"
         >
-          <ChevronLeft size={17} />
+          {isCollapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
         </button>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 space-y-8 overflow-y-auto px-4 py-7">
-        {menuGroups.map((group) => (
+      <nav className="flex-1 space-y-6 overflow-y-auto px-4 py-6">
+        {navigationGroups.map((group) => (
           <div key={group.title}>
-            <p className="mb-3 px-3 text-[10px] font-bold tracking-[1.5px] text-slate-400">
+            <p
+              className={`mb-2 px-3 text-[10px] font-bold tracking-[1.5px] text-gray-500 ${
+                isCollapsed ? "lg:hidden" : ""
+              }`}
+            >
               {group.title}
             </p>
-
             <div className="space-y-1">
               {group.items.map((item) => {
                 const Icon = item.icon;
-                const active = pathname === item.href ||
+                const hasMoreSpecificMatch = menuGroups.some((menuGroup) =>
+                  menuGroup.items.some(
+                    (candidate) =>
+                      candidate.href !== item.href &&
+                      candidate.href.startsWith(`${item.href}/`) &&
+                      (pathname === candidate.href ||
+                        pathname.startsWith(`${candidate.href}/`))
+                  )
+                );
+                const active =
+                  pathname === item.href ||
                   (item.href !== "/dashboard" &&
-                    pathname.startsWith(item.href + "/"));
+                    pathname.startsWith(`${item.href}/`) &&
+                    !hasMoreSpecificMatch);
+                const className = `group flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[13px] font-medium transition-colors ${
+                  active
+                    ? "bg-violet-500/15 text-violet-200"
+                    : item.available
+                      ? "text-gray-400 hover:bg-white/5 hover:text-white"
+                      : "cursor-not-allowed text-gray-600"
+                } ${isCollapsed ? "lg:justify-center lg:px-0" : ""}`;
+
+                if (!item.available) {
+                  return (
+                    <div
+                      key={item.href}
+                      className={className}
+                      aria-disabled="true"
+                      title={`${item.name} is coming soon`}
+                    >
+                      <Icon size={18} />
+                      <span className={isCollapsed ? "flex-1 lg:hidden" : "flex-1"}>
+                        {item.name}
+                      </span>
+                      <span
+                        className={`rounded bg-[#211d2c] px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-gray-500 ${
+                          isCollapsed ? "lg:hidden" : ""
+                        }`}
+                      >
+                        Soon
+                      </span>
+                    </div>
+                  );
+                }
 
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`group flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-medium transition-all ${
-                      active
-                        ? "bg-indigo-50 text-indigo-700"
-                        : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                    }`}
+                    onClick={onNavigate}
+                    className={className}
+                    aria-current={active ? "page" : undefined}
+                    title={isCollapsed ? item.name : undefined}
                   >
                     <Icon
-                      size={19}
+                      size={18}
                       className={
                         active
-                          ? "text-indigo-600"
-                          : "text-slate-400 group-hover:text-slate-700"
+                          ? "text-violet-300"
+                          : "text-gray-500 group-hover:text-gray-300"
                       }
                     />
-                    {item.name}
-
-                    {item.name === "Projects" && (
-                      <span className="ml-auto rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500">
-                        5
+                    <span
+                      className={`${
+                        item.name === "Notifications" ? "flex-1" : ""
+                      } ${isCollapsed ? "lg:hidden" : ""}`}
+                    >
+                      {item.name}
+                    </span>
+                    {item.name === "Notifications" && unreadCount > 0 && (
+                      <span
+                        aria-label={`${unreadCount} unread`}
+                        title={`${unreadCount} unread`}
+                        className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white"
+                      >
+                        {unreadCount > 99 ? "99+" : unreadCount}
                       </span>
                     )}
                   </Link>
@@ -113,35 +196,75 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      {/* Bottom Section */}
-      <div className="border-t border-slate-100 p-4">
+      <div className="border-t border-[#393044] p-4">
         <Link
           href="/settings"
-          className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-slate-500 hover:bg-slate-50"
+          onClick={onNavigate}
+          aria-current={pathname === "/settings" ? "page" : undefined}
+          title={isCollapsed ? "Settings" : undefined}
+          className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${
+            pathname === "/settings"
+              ? "bg-violet-500/15 text-violet-200"
+              : "text-gray-400 hover:bg-white/5 hover:text-white"
+          } ${
+            isCollapsed ? "lg:justify-center lg:px-0" : ""
+          }`}
         >
-          <Settings size={19} />
-          Settings
+          <Settings
+            size={18}
+            className={
+              pathname === "/settings"
+                ? "text-violet-300"
+                : "text-gray-500"
+            }
+          />
+          <span className={isCollapsed ? "flex-1 lg:hidden" : "flex-1"}>
+            Settings
+          </span>
         </Link>
-
         <button
           type="button"
-          className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-red-500 hover:bg-red-50"
+          onClick={() => logout.mutate()}
+          disabled={logout.isPending}
+          title={isCollapsed ? "Sign out" : undefined}
+          className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm text-red-300 transition hover:bg-red-500/10 disabled:opacity-50 ${
+            isCollapsed ? "lg:justify-center lg:px-0" : ""
+          }`}
         >
-          <LogOut size={19} />
-          Sign Out
+          <LogOut size={18} />
+          <span className={isCollapsed ? "lg:hidden" : ""}>
+            {logout.isPending ? "Signing out..." : "Sign out"}
+          </span>
         </button>
-
-        <div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
-            AM
+        <Link
+          href={communityProfileHref}
+          onClick={onNavigate}
+          title={isCollapsed ? displayName : undefined}
+          className={`mt-3 flex items-center gap-3 rounded-xl border border-[#393044] bg-[#211d2c] p-3 transition hover:border-violet-500/40 ${
+            isCollapsed ? "lg:justify-center lg:p-2" : ""
+          }`}
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-500/20 text-xs font-bold text-violet-200">
+            {profile?.profilePictureUrl ? (
+              <Image
+                src={profile.profilePictureUrl}
+                alt=""
+                width={36}
+                height={36}
+                unoptimized
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              initials || "FH"
+            )}
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-slate-800">
-              Alex Morgan
+          <div className={`min-w-0 flex-1 ${isCollapsed ? "lg:hidden" : ""}`}>
+            <p className="truncate text-xs font-semibold text-white">
+              {displayName}
             </p>
-            <p className="text-[10px] text-slate-400">Freelancer</p>
+            <p className="text-[10px] text-gray-500">{roleLabel}</p>
           </div>
-        </div>
+        </Link>
       </div>
     </aside>
   );

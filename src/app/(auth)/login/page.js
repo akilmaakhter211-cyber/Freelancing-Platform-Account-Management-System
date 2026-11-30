@@ -1,13 +1,49 @@
 
+ "use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Mail,
   Lock,
   ArrowRight,
 } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { loginSchema } from "@/schemas/auth.schema";
+import { authService } from "@/services/auth.service";
+import { setAccessToken } from "@/lib/auth-token";
+import { toast } from "sonner";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const [submitError, setSubmitError] = useState("");
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
+
+  const onSubmit = async (data) => {
+    setSubmitError("");
+    try {
+      const response = await authService.login(data);
+      setAccessToken(response.data.accessToken);
+      toast.success(response.message || "Login successful");
+      router.replace("/dashboard");
+    } catch (error) {
+      setSubmitError(
+        error.response?.data?.message ||
+          "Unable to login. Please try again."
+      );
+    }
+  };
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#09090f] px-5 py-12 text-white">
 
@@ -37,7 +73,7 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <form className="space-y-5">
+          <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
 
             {/* Email */}
             <div>
@@ -54,7 +90,7 @@ export default function LoginPage() {
                 <input
                   type="email"
                   placeholder="Enter your email"
-                  required
+                  {...register("email")}
                   className="w-full rounded-xl border border-gray-700 bg-[#09090f] py-3.5 pl-12 pr-4 text-sm outline-none transition focus:border-violet-500"
                 />
               </div>
@@ -75,11 +111,19 @@ export default function LoginPage() {
                 <input
                   type="password"
                   placeholder="Enter your password"
-                  required
+                  {...register("password")}
                   className="w-full rounded-xl border border-gray-700 bg-[#09090f] py-3.5 pl-12 pr-4 text-sm outline-none transition focus:border-violet-500"
                 />
               </div>
             </div>
+
+            {(submitError || errors.email || errors.password) && (
+              <p className="text-sm text-red-400" role="alert">
+                {submitError ||
+                  errors.email?.message ||
+                  errors.password?.message}
+              </p>
+            )}
 
             {/* Remember & Forgot */}
             <div className="flex items-center justify-between text-sm">
@@ -99,9 +143,10 @@ export default function LoginPage() {
             {/* Login Button */}
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 py-3.5 font-semibold transition hover:bg-violet-700"
+              disabled={isSubmitting}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-violet-600 py-3.5 font-semibold transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Login to Account
+              {isSubmitting ? "Signing in..." : "Login to Account"}
               <ArrowRight size={18} />
             </button>
 
@@ -109,7 +154,7 @@ export default function LoginPage() {
 
           {/* Register Link */}
           <p className="mt-7 text-center text-sm text-gray-400">
-            Don't have an account?{" "}
+            Don&apos;t have an account?{" "}
             <Link
               href="/register"
               className="font-semibold text-violet-400 hover:text-violet-300"
